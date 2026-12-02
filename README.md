@@ -1,13 +1,12 @@
-# Job Tracker
+# HireTrail
+
+Track job applications from Applied to Offer.
 
 A small web app to keep track of the jobs I've applied to. I can add an application, update its status as it moves along (Applied, Interviewing, Offer, Rejected) and see simple stats like how many applications got a response.
 
 I built it to practise building a full stack app end to end: a Python/Flask API, a SQL database and a React frontend.
 
 **Live demo:** _coming soon_
-
-![Screenshot of the dashboard](docs/screenshot.png)
-<!-- Add a screenshot: save it as docs/screenshot.png -->
 
 ## Features
 
@@ -27,7 +26,7 @@ I built it to practise building a full stack app end to end: a Python/Flask API,
 ## Project structure
 
 ```
-job-tracker/
+HireTrail/
 ├── backend/
 │   ├── app/
 │   │   ├── __init__.py   # creates the Flask app and the database
