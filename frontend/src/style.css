@@ -1,0 +1,76 @@
+/* Plain, quiet styling: one font, greys, one accent colour, thin lines. */
+:root {
+  --text: #1a1a1a;
+  --muted: #6b6b6b;
+  --line: #e5e5e5;
+  --accent: #1a1a1a;
+  --danger: #b42318;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: #fff;
+}
+
+main { max-width: 860px; margin: 48px auto; padding: 0 20px; }
+
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 32px; }
+h2 { font-size: 13px; font-weight: 600; text-transform: uppercase;
+     letter-spacing: 0.04em; color: var(--muted); margin: 0 0 12px; }
+a { color: inherit; text-underline-offset: 2px; }
+
+.error { color: var(--danger); margin: 0 0 24px; }
+
+/* Stats: a simple row of numbers, no boxes. */
+.stats { display: flex; gap: 40px; padding-bottom: 24px; margin-bottom: 32px;
+         border-bottom: 1px solid var(--line); }
+.stat { font-size: 13px; color: var(--muted); }
+.stat span { display: block; font-size: 24px; font-weight: 500; color: var(--text);
+             font-variant-numeric: tabular-nums; }
+
+/* Form */
+.job-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row > input, .row > select { flex: 1; min-width: 160px; }
+
+input, select, textarea {
+  font: inherit; color: inherit; background: #fff;
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 4px;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: #999; }
+textarea { resize: vertical; }
+
+button {
+  font: inherit; cursor: pointer; padding: 7px 16px; border-radius: 4px;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+}
+button.secondary { background: #fff; color: var(--text); border-color: var(--line); }
+button.link { border: none; background: none; padding: 0; color: var(--muted); }
+button.link:hover { color: var(--text); }
+button.danger:hover { color: var(--danger); }
+
+/* Table */
+.toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.toolbar select { padding: 4px 8px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted);
+     padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+td { padding: 10px 8px 10px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td select { border-color: transparent; padding: 4px 6px; margin-left: -6px; }
+td select:hover { border-color: var(--line); }
+.date { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.actions { text-align: right; white-space: nowrap; }
+.actions button + button { margin-left: 14px; }
+
+.empty { color: var(--muted); padding: 24px 0; }
+
+@media (max-width: 600px) {
+  .stats { gap: 24px; flex-wrap: wrap; }
+}
