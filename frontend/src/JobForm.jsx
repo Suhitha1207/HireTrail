@@ -1,8 +1,7 @@
-// The form for adding a new job or editing an existing one.
 import { useState } from "react";
 import { STATUSES } from "./statuses.js";
 
-// Today's date as "2026-12-02" (the en-CA format happens to be YYYY-MM-DD).
+// en-CA formats dates as YYYY-MM-DD
 const today = new Date().toLocaleDateString("en-CA");
 
 const emptyForm = {
@@ -15,21 +14,18 @@ const emptyForm = {
 };
 
 export default function JobForm({ job, onSave, onCancel }) {
-  // If we're editing, start with that job's values. Otherwise start empty.
   const [form, setForm] = useState(
     job ? { ...job, link: job.link || "", notes: job.notes || "" } : emptyForm
   );
 
-  // One change handler for every input: it uses the input's "name"
-  // to know which field to update.
   function handleChange(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
   }
 
   async function handleSubmit(event) {
-    event.preventDefault(); // stop the browser from reloading the page
+    event.preventDefault();
     const saved = await onSave(form);
-    if (saved && !job) setForm(emptyForm); // clear the form after adding
+    if (saved && !job) setForm(emptyForm);
   }
 
   return (

@@ -1,13 +1,3 @@
-"""The API routes. Each one answers with JSON, which the React app reads.
-
-A "route" connects a URL + HTTP method to a Python function:
-
-    GET    /api/jobs          list all jobs
-    POST   /api/jobs          add a job
-    PUT    /api/jobs/<id>     update a job
-    DELETE /api/jobs/<id>     delete a job
-    GET    /api/stats         counts per status
-"""
 from datetime import date
 
 from flask import Blueprint, jsonify, request
@@ -19,20 +9,29 @@ jobs_bp = Blueprint("jobs", __name__, url_prefix="/api")
 
 
 def validate_job_data(data):
-    """Check the fields sent by the frontend. Returns (clean_data, error)."""
+    """Returns (clean_data, None) if the data is valid, else (None, error message)."""
     company = (data.get("company") or "").strip()
     role = (data.get("role") or "").strip()
     status = data.get("status") or "Applied"
     applied_on_text = data.get("applied_on") or ""
+    link = (data.get("link") or "").strip()
+    notes = (data.get("notes") or "").strip()
 
     if not company or not role:
         return None, "Company and role are required."
+    # same limits as the columns in models.py
+    if len(company) > 120 or len(role) > 120:
+        return None, "Company and role must be 120 characters or less."
     if status not in STATUSES:
         return None, "Please pick a valid status."
+    if link and not link.startswith(("http://", "https://")):
+        return None, "Link must start with http:// or https://"
+    if len(link) > 500:
+        return None, "Link is too long."
 
     if applied_on_text:
         try:
-            applied_on = date.fromisoformat(applied_on_text)  # "2026-12-02"
+            applied_on = date.fromisoformat(applied_on_text)
         except ValueError:
             return None, "Date must look like YYYY-MM-DD."
     else:
@@ -43,8 +42,8 @@ def validate_job_data(data):
         "role": role,
         "status": status,
         "applied_on": applied_on,
-        "link": (data.get("link") or "").strip() or None,
-        "notes": (data.get("notes") or "").strip() or None,
+        "link": link or None,
+        "notes": notes or None,
     }
     return clean, None
 
@@ -57,28 +56,27 @@ def list_jobs():
 
 @jobs_bp.post("/jobs")
 def add_job():
-    data = request.get_json(silent=True) or {}  # the JSON body sent by React
+    data = request.get_json(silent=True) or {}
     clean, error = validate_job_data(data)
     if error:
-        return jsonify({"error": error}), 400  # 400 = "Bad Request"
-    job = Job(**clean)  # ** fills in company=..., role=..., etc.
+        return jsonify({"error": error}), 400
+    job = Job(**clean)
     db.session.add(job)
     db.session.commit()
-    return jsonify(job.to_dict()), 201  # 201 = "Created"
+    return jsonify(job.to_dict()), 201
 
 
 @jobs_bp.put("/jobs/<int:job_id>")
 def update_job(job_id):
-    job = db.get_or_404(Job, job_id)  # 404 if there's no job with this id
-    # Start from the job's current values, then apply whatever was sent.
-    # This way the frontend can send just {"status": "Offer"}.
+    job = db.get_or_404(Job, job_id)
+    # start from the current values so the frontend can send only what changed
     data = job.to_dict()
     data.update(request.get_json(silent=True) or {})
     clean, error = validate_job_data(data)
     if error:
         return jsonify({"error": error}), 400
     for field, value in clean.items():
-        setattr(job, field, value)  # same as job.company = ..., etc.
+        setattr(job, field, value)
     db.session.commit()
     return jsonify(job.to_dict())
 
@@ -88,16 +86,12 @@ def delete_job(job_id):
     job = db.get_or_404(Job, job_id)
     db.session.delete(job)
     db.session.commit()
-    return "", 204  # 204 = "No Content": it worked, nothing to send back
+    return "", 204
 
 
 @jobs_bp.get("/stats")
 def stats():
-    """Count jobs per status.
-
-    The query below becomes this SQL:
-        SELECT status, COUNT(id) FROM jobs GROUP BY status;
-    """
+    # SELECT status, COUNT(id) FROM jobs GROUP BY status
     rows = db.session.query(Job.status, func.count(Job.id)).group_by(Job.status).all()
 
     by_status = {status: 0 for status in STATUSES}
@@ -105,7 +99,7 @@ def stats():
         by_status[status] = count
 
     total = sum(by_status.values())
-    # "Response rate" = jobs that moved past "Applied", as a percentage.
+    # response rate = share of jobs that got past "Applied"
     responded = total - by_status["Applied"]
     response_rate = round(responded * 100 / total) if total else 0
 

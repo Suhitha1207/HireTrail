@@ -1,16 +1,14 @@
-// All calls to the Flask API live in this one file.
-// Each function sends a request and returns the JSON answer.
-
 async function request(url, options = {}) {
   const response = await fetch(url, {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
-  if (response.status === 204) return null; // delete: nothing to read
-  const data = await response.json();
+  if (response.status === 204) return null;
+
+  // error pages (e.g. while the server is starting) aren't JSON
+  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    // Flask sends {"error": "..."} when something is wrong.
-    throw new Error(data.error || "Something went wrong");
+    throw new Error(data.error || "Something went wrong. Please try again.");
   }
   return data;
 }

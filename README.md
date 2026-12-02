@@ -2,130 +2,62 @@
 
 Track job applications from Applied to Offer.
 
-A small web app to keep track of the jobs I've applied to. I can add an application, update its status as it moves along (Applied, Interviewing, Offer, Rejected) and see simple stats like how many applications got a response.
+**Live:** https://hiretrail-6ei1.onrender.com
+(free hosting, so the first load can take up to a minute while the server wakes up)
 
-I built it to practise building a full stack app end to end: a Python/Flask API, a SQL database and a React frontend.
+A small web app to keep track of the jobs I've applied to and where each one stands.
+It's a Flask REST API with a PostgreSQL database and a React frontend.
 
-**Live demo:** _coming soon_
+> There's no login yet, so the live demo is shared by everyone who opens it. Please don't add real personal data.
 
 ## Features
 
-- Add, edit and delete job applications
-- Change a job's status straight from the table
-- Filter the list by status
-- Stats: total applications, count per status and response rate
+- Add, edit and delete applications
+- List view and a board view with one column per status
+- Change a job's status right from the list or the board
+- Search by company or role, filter by status
+- Stats: count per status, response rate and a bar showing the status mix
 
 ## Tech stack
 
-| Part      | Tools                                  |
-|-----------|----------------------------------------|
-| Backend   | Python, Flask, Flask-SQLAlchemy        |
-| Database  | SQLite (local), PostgreSQL (live site) |
-| Frontend  | React (JavaScript), Vite, plain CSS    |
-| Hosting   | Render, gunicorn                       |
+- **Backend:** Python, Flask, Flask-SQLAlchemy, gunicorn
+- **Database:** PostgreSQL (Neon) in production, SQLite locally
+- **Frontend:** React, Vite, plain CSS
+- **Hosting:** Render
 
-## Project structure
+## Running locally
 
-```
-HireTrail/
-├── .python-version       # Python version for the live server
-├── backend/
-│   ├── app/
-│   │   ├── __init__.py   # creates the Flask app, picks the database, serves React
-│   │   ├── models.py     # the "jobs" table
-│   │   └── jobs.py       # the API routes (/api/jobs, /api/stats)
-│   ├── requirements.txt
-│   └── run.py            # starts the API
-└── frontend/
-    ├── src/
-    │   ├── main.jsx      # starts React
-    │   ├── App.jsx       # main component: holds the data
-    │   ├── api.js        # all fetch() calls to the API
-    │   ├── StatsBar.jsx  # the numbers at the top
-    │   ├── JobForm.jsx   # add / edit form
-    │   ├── JobTable.jsx  # the list of jobs
-    │   ├── statuses.js   # the list of allowed statuses
-    │   └── style.css
-    ├── index.html
-    ├── package.json
-    └── vite.config.js
-```
-
-## Running it on your computer
-
-You need **Python 3.10+** and **Node.js 18+** installed.
-
-**1. Start the backend (Flask API)**
+Needs Python 3.10+ and Node 18+.
 
 ```bash
+# backend, runs on http://127.0.0.1:5000
 cd backend
 python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Mac/Linux:
-source .venv/bin/activate
-
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python run.py
 ```
 
-The API now runs at http://127.0.0.1:5000. Leave this terminal open.
-
-**2. Start the frontend (React)** in a second terminal
-
 ```bash
+# frontend, in a second terminal, runs on http://localhost:5173
 cd frontend
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173 in your browser.
+Locally the app uses a SQLite file (`backend/instance/jobs.db`). Set `DATABASE_URL` to use PostgreSQL instead.
 
-## Deploying (Render)
+## API
 
-On the live site there is no Vite server. React is built once into plain
-HTML, JS and CSS files (`frontend/dist`), and Flask serves those files
-together with the API, so everything runs as one web service.
+| Method | URL | Description |
+|--------|-----|-------------|
+| GET | `/api/jobs` | List all jobs, newest first |
+| POST | `/api/jobs` | Add a job |
+| PUT | `/api/jobs/<id>` | Update a job (only the fields sent are changed) |
+| DELETE | `/api/jobs/<id>` | Delete a job |
+| GET | `/api/stats` | Count per status and response rate |
 
-The live site uses PostgreSQL instead of SQLite, because Render's disk is
-wiped on every restart. The code reads the database address from the
-`DATABASE_URL` environment variable, and falls back to SQLite when it is not set.
-
-1. Create a PostgreSQL database (for example on Neon or Render) and copy its connection URL.
-2. On Render, create a **Web Service** from this GitHub repo with:
-
-   | Setting       | Value |
-   |---------------|-------|
-   | Runtime       | Python 3 |
-   | Build command | `pip install -r backend/requirements.txt && npm ci --prefix frontend && npm run build --prefix frontend` |
-   | Start command | `gunicorn --chdir backend run:app` |
-   | Environment   | `DATABASE_URL` = the connection URL from step 1 |
-
-3. Every push to `main` deploys the new version automatically.
-
-`gunicorn` is a production web server. `python run.py` uses Flask's
-development server, which is only meant for your own computer.
-
-## How it works
-
-1. The browser loads the React app from the Vite dev server (port 5173).
-2. When the page opens, React calls `GET /api/jobs` and `GET /api/stats`.
-3. Vite forwards anything starting with `/api` to Flask (port 5000). This is set in `vite.config.js`.
-4. Flask reads from the SQLite database using SQLAlchemy and answers with JSON.
-5. React stores the JSON in state (`useState`) and draws the stats and the table.
-6. When I add, edit or delete a job, React sends a request to the API, then loads the jobs and stats again, so the screen always matches the database.
-
-### API
-
-| Method | URL               | What it does                         |
-|--------|-------------------|--------------------------------------|
-| GET    | `/api/jobs`       | List all jobs, newest first          |
-| POST   | `/api/jobs`       | Add a job                            |
-| PUT    | `/api/jobs/<id>`  | Update a job (send only the fields you want to change) |
-| DELETE | `/api/jobs/<id>`  | Delete a job                         |
-| GET    | `/api/stats`      | Count of jobs per status, response rate |
-
-Example request body for adding a job:
+Example body for `POST /api/jobs`:
 
 ```json
 {
@@ -138,17 +70,49 @@ Example request body for adding a job:
 }
 ```
 
-The stats come from one SQL `GROUP BY` query:
+Company and role are required. Status must be one of Applied, Interviewing, Offer or Rejected. Invalid data gets a `400` with an `{"error": "..."}` message.
 
-```sql
-SELECT status, COUNT(id) FROM jobs GROUP BY status;
+## Project structure
+
 ```
+HireTrail/
+├── backend/
+│   ├── app/
+│   │   ├── __init__.py      # app setup, database URL, serves the React build
+│   │   ├── models.py        # Job table
+│   │   └── jobs.py          # API routes and validation
+│   ├── requirements.txt
+│   └── run.py
+└── frontend/
+    ├── src/
+    │   ├── App.jsx          # state, filtering, list/board switch
+    │   ├── api.js           # fetch calls to the API
+    │   ├── StatsBar.jsx
+    │   ├── JobForm.jsx
+    │   ├── JobTable.jsx     # list view
+    │   ├── JobBoard.jsx     # board view
+    │   ├── StatusSelect.jsx
+    │   └── style.css
+    └── vite.config.js       # proxies /api to Flask in development
+```
+
+## Deployment
+
+The app runs as a single web service on Render. During the build, React is compiled into static files in `frontend/dist`, and Flask serves them along with the API, so there's one URL and no CORS setup.
+
+| Setting | Value |
+|---------|-------|
+| Build command | `pip install -r backend/requirements.txt && npm ci --prefix frontend && npm run build --prefix frontend` |
+| Start command | `gunicorn --chdir backend run:app` |
+| Environment | `DATABASE_URL` (Neon connection string) |
+
+Every push to `main` deploys automatically.
 
 ## What's next
 
-- [ ] Sign up and log in, with hashed passwords, so each user only sees their own jobs
-- [ ] Tests for the API with pytest
-- [ ] PostgreSQL for the deployed version (SQLite stays for local use)
+- [ ] Sign up and login, so each user only sees their own applications
+- [ ] API tests with pytest
+- [ ] **Insights:** record where each application came from (referral, LinkedIn, Naukri, campus drive, ...) and which resume version was sent, then show the response rate and average days to a reply for each, and flag applications with no reply after 21 days
+- [ ] **Interview rounds and question bank:** log each round (online assessment, technical, HR) with the questions asked, tagged by topic (DSA, DBMS, OS, ...), and search them across all companies
 - [ ] Dockerfile
 - [ ] GitHub Actions to run the tests on every push
-- [ ] Deploy (for example on Render) and add the live link above
