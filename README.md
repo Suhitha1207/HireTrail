@@ -20,16 +20,18 @@ I built it to practise building a full stack app end to end: a Python/Flask API,
 | Part      | Tools                                  |
 |-----------|----------------------------------------|
 | Backend   | Python, Flask, Flask-SQLAlchemy        |
-| Database  | SQLite                                 |
+| Database  | SQLite (local), PostgreSQL (live site) |
 | Frontend  | React (JavaScript), Vite, plain CSS    |
+| Hosting   | Render, gunicorn                       |
 
 ## Project structure
 
 ```
 HireTrail/
+├── .python-version       # Python version for the live server
 ├── backend/
 │   ├── app/
-│   │   ├── __init__.py   # creates the Flask app and the database
+│   │   ├── __init__.py   # creates the Flask app, picks the database, serves React
 │   │   ├── models.py     # the "jobs" table
 │   │   └── jobs.py       # the API routes (/api/jobs, /api/stats)
 │   ├── requirements.txt
@@ -78,6 +80,31 @@ npm run dev
 ```
 
 Open http://localhost:5173 in your browser.
+
+## Deploying (Render)
+
+On the live site there is no Vite server. React is built once into plain
+HTML, JS and CSS files (`frontend/dist`), and Flask serves those files
+together with the API, so everything runs as one web service.
+
+The live site uses PostgreSQL instead of SQLite, because Render's disk is
+wiped on every restart. The code reads the database address from the
+`DATABASE_URL` environment variable, and falls back to SQLite when it is not set.
+
+1. Create a PostgreSQL database (for example on Neon or Render) and copy its connection URL.
+2. On Render, create a **Web Service** from this GitHub repo with:
+
+   | Setting       | Value |
+   |---------------|-------|
+   | Runtime       | Python 3 |
+   | Build command | `pip install -r backend/requirements.txt && npm ci --prefix frontend && npm run build --prefix frontend` |
+   | Start command | `gunicorn --chdir backend run:app` |
+   | Environment   | `DATABASE_URL` = the connection URL from step 1 |
+
+3. Every push to `main` deploys the new version automatically.
+
+`gunicorn` is a production web server. `python run.py` uses Flask's
+development server, which is only meant for your own computer.
 
 ## How it works
 
